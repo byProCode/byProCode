@@ -15,7 +15,7 @@ USER = os.environ.get("PROFILE_USER", "byProCode")
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
 README = ROOT / "README.md"
-TZ = dt.timezone(dt.timedelta(hours=11))  # Melbourne (AEDT)
+TZ = dt.timezone(dt.timedelta(hours=8))  # owner's local time (UTC+8)
 
 THEMES = {
     "dark": dict(bg="#0d1117", panel="#161b22", bubble="#1f2a37", border="#30363d",
@@ -27,7 +27,7 @@ FONT = "-apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans 
 
 HEADER_LINES = [
     "你好，我是 Procode",
-    "Monash 计算机专业学生",
+    "Monash 计算机专业",
     "喜欢把重复的事情交给代码，写自托管的小工具",
     "/stack  Python · JavaScript · Linux · Telegram Bot API",
 ]
@@ -129,7 +129,7 @@ def collect(now):
     feed = []
     for r in repos[:5]:
         pushed = dt.datetime.fromisoformat(r["pushed_at"].replace("Z", "+00:00"))
-        desc = (r["description"] or "").split(" | ")[-1]
+        desc = (r["description"] or "").split(" | ")[-1].split("：")[0]
         n = per_repo.get(r["name"])
         note = f"本周 {n} 个提交" if n else "有更新"
         feed.append((pushed, f"[{r['name']}]({r['html_url']})", note, desc))

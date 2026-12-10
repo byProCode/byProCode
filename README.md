@@ -3,7 +3,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/header-light.svg">
-  <img src="assets/header-dark.svg" width="720" alt="你好，我是 Procode。Monash 计算机专业学生，喜欢把重复的事情交给代码，写自托管的小工具。" />
+  <img src="assets/header-dark.svg" width="720" alt="你好，我是 Procode。Monash 计算机专业，喜欢把重复的事情交给代码，写自托管的小工具。" />
 </picture>
 
 </div>

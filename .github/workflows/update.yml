@@ -2,7 +2,7 @@ name: 每日更新主页
 
 on:
   schedule:
-    - cron: "0 21 * * *"  # 墨尔本时间每天早上 8 点左右
+    - cron: "0 0 * * *"  # 北京时间每天早上 8 点
   workflow_dispatch:
   push:
     branches: [main]
