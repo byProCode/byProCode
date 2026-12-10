@@ -29,8 +29,7 @@ MONO = "'JetBrains Mono', 'SF Mono', Menlo, Consolas, 'Liberation Mono', 'PingFa
 
 TEXT = {
     "en": dict(
-        header=["Hi, I'm Procode", "Computer Science @ Monash", "Handing repetitive work to code",
-                "Building small self-hosted tools"],
+        header=["Procode", "CS Student @ Monash", "Automate the boring stuff"],
         badge="Ed · Moodle · OnTrack → Telegram",
         title="LAST 7 DAYS", cells=["Commits", "PRs", "Projects", "Added", "Removed"],
         days="MTWTFSS", top="Most active: {}", idle="Quiet week", updated="Updated {} UTC+8",
@@ -39,7 +38,7 @@ TEXT = {
         quiet="- Quiet week. Probably doing assignments.",
     ),
     "zh": dict(
-        header=["你好，我是 Procode", "Monash 计算机专业", "喜欢把重复的事情交给代码", "写自托管的小工具"],
+        header=["Procode", "Monash 计算机专业学生", "把无聊的事交给代码"],
         badge="Ed · Moodle · OnTrack → Telegram",
         title="最近 7 天", cells=["提交", "PR", "项目", "新增行", "删除行"],
         days="一二三四五六日", top="最忙：{}", idle="这周在休息", updated="更新于 {}（UTC+8）",

@@ -4,7 +4,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/header-en-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/header-en-light.svg">
-  <img src="assets/header-en-dark.svg" width="720" alt="Hi, I'm Procode. Computer Science at Monash. Handing repetitive work to code, building small self-hosted tools." />
+  <img src="assets/header-en-dark.svg" width="720" alt="Procode. CS Student at Monash. Automate the boring stuff." />
 </picture>
 
 <sub><b>English</b> · <a href="https://github.com/byProCode/byProCode/blob/main/README.zh-CN.md">中文</a></sub>
