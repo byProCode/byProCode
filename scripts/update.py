@@ -1,6 +1,7 @@
-"""Regenerate the profile's header, weekly digest card and recent activity list.
+"""Regenerate the profile's typing header, project badge, 7-day activity panel and recent activity list.
 
-Stdlib only. Run by .github/workflows/update.yml; locally: GITHUB_TOKEN=... python scripts/update.py
+Stdlib only. Run daily by .github/workflows/update.yml; locally: GITHUB_TOKEN=... python scripts/update.py
+Writes English (README.md) and Chinese (README.zh-CN.md) variants, each in a dark and a light theme.
 """
 import datetime as dt
 import html
@@ -12,25 +13,41 @@ import urllib.request
 from pathlib import Path
 
 USER = os.environ.get("PROFILE_USER", "byProCode")
+FEATURED = "edmoodle-bot"
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
-README = ROOT / "README.md"
+READMES = {"en": ROOT / "README.md", "zh": ROOT / "README.zh-CN.md"}
 TZ = dt.timezone(dt.timedelta(hours=8))  # owner's local time (UTC+8)
 
 THEMES = {
-    "dark": dict(bg="#0d1117", panel="#161b22", bubble="#1f2a37", border="#30363d",
-                 text="#e6edf3", muted="#8b949e", accent="#2aabee"),
-    "light": dict(bg="#ffffff", panel="#f6f8fa", bubble="#e8f4fd", border="#d0d7de",
-                  text="#1f2328", muted="#656d76", accent="#168acd"),
+    "dark": dict(bg="#0d1117", border="#30363d", text="#fafafa", muted="#a3a3a3", weak="#525252",
+                 add="#3fb950", rem="#f85149"),
+    "light": dict(bg="#ffffff", border="#d0d7de", text="#171717", muted="#737373", weak="#d4d4d4",
+                  add="#1a7f37", rem="#cf222e"),
 }
-FONT = "-apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif"
+MONO = "'JetBrains Mono', 'SF Mono', Menlo, Consolas, 'Liberation Mono', 'PingFang SC', 'Noto Sans CJK SC', monospace"
 
-HEADER_LINES = [
-    "你好，我是 Procode",
-    "Monash 计算机专业",
-    "喜欢把重复的事情交给代码，写自托管的小工具",
-    "/stack  Python · JavaScript · Linux · Telegram Bot API",
-]
+TEXT = {
+    "en": dict(
+        header=["Hi, I'm Procode", "Computer Science @ Monash", "Handing repetitive work to code",
+                "Building small self-hosted tools"],
+        badge="Ed · Moodle · OnTrack → Telegram",
+        title="LAST 7 DAYS", cells=["Commits", "PRs", "Projects", "Added", "Removed"],
+        days="MTWTFSS", top="Most active: {}", idle="Quiet week", updated="Updated {} UTC+8",
+        commits="{} commit{} this week", touched="updated {}", pr="opened a PR · {}",
+        today="today", yesterday="yesterday", ago="{} days ago",
+        quiet="- Quiet week. Probably doing assignments.",
+    ),
+    "zh": dict(
+        header=["你好，我是 Procode", "Monash 计算机专业", "喜欢把重复的事情交给代码", "写自托管的小工具"],
+        badge="Ed · Moodle · OnTrack → Telegram",
+        title="最近 7 天", cells=["提交", "PR", "项目", "新增行", "删除行"],
+        days="一二三四五六日", top="最忙：{}", idle="这周在休息", updated="更新于 {}（UTC+8）",
+        commits="本周 {} 个提交{}", touched="{}有更新", pr="提了 PR · {}",
+        today="今天", yesterday="昨天", ago="{} 天前",
+        quiet="- 最近很安静，可能在写作业",
+    ),
+}
 
 
 def get(path):
@@ -43,119 +60,202 @@ def get(path):
         return json.load(r)
 
 
-def text_width(s, size):
-    return sum(size if ord(c) > 0x2E80 else size * 0.55 for c in s)
-
-
 def esc(s):
-    return html.escape(s, quote=True)
+    return html.escape(str(s), quote=True)
 
 
-def header_svg(t):
-    """A bot chat window: bubbles pop in one after another, like pushes arriving."""
-    w, fs, top = 720, 17, 64
-    parts, styles, y = [], [], top
-    for i, line in enumerate(HEADER_LINES):
-        bw = text_width(line, fs) + 36
-        delay = 0.4 + i * 0.9
-        cmd = line.startswith("/")
-        fill = t["accent"] if cmd else t["bubble"]
-        color = "#ffffff" if cmd else t["text"]
-        x = w - 24 - bw if cmd else 24
-        parts.append(
-            f'<g class="b{i}"><rect x="{x:.0f}" y="{y}" width="{bw:.0f}" height="38" rx="14" fill="{fill}"/>'
-            f'<text x="{x + 18:.0f}" y="{y + 25}" font-size="{fs}" fill="{color}">{esc(line)}</text></g>')
-        styles.append(f".b{i}{{opacity:0;animation:pop .35s ease-out {delay:.2f}s forwards}}")
-        y += 50
-    h = y + 14
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" font-family="{FONT}">
-<style>@keyframes pop{{from{{opacity:0;transform:translateY(8px)}}to{{opacity:1;transform:none}}}}{"".join(styles)}</style>
-<rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="16" fill="{t["panel"]}" stroke="{t["border"]}"/>
-<circle cx="36" cy="30" r="13" fill="{t["accent"]}"/><text x="36" y="35" font-size="13" fill="#fff" text-anchor="middle" font-weight="700">P</text>
-<text x="58" y="27" font-size="15" font-weight="600" fill="{t["text"]}">Procode</text>
-<text x="58" y="44" font-size="12" fill="{t["accent"]}">在线 · 自托管中</text>
-{"".join(parts)}
+def char_w(c, size):
+    return size if ord(c) > 0x2E80 else size * 0.6  # monospace Latin is 0.6em, CJK is 1em
+
+
+def typing_svg(lines, t, size=28, w=720, h=64):
+    """Lines are typed one at a time, held, erased, then the next one starts. SMIL, so it plays in <img>."""
+    type_dt, hold, erase_dt, gap = 0.08, 1.8, 0.03, 0.35
+    clock, plans, cursor = 0.3, [], [(0.0, None)]
+    for line in lines:
+        cum, acc = [], 0.0
+        for c in line:
+            acc += char_w(c, size)
+            cum.append(acc)
+        x0 = (w - acc) / 2
+        frames = [(clock, 0.0)]
+        cursor.append((clock, x0))
+        for cw in cum:
+            clock += type_dt
+            frames.append((clock, cw))
+            cursor.append((clock, x0 + cw))
+        clock += hold
+        for cw in list(reversed(cum[:-1])) + [0.0]:
+            clock += erase_dt
+            frames.append((clock, cw))
+            cursor.append((clock, x0 + cw))
+        clock += gap
+        plans.append((line, x0, acc, frames))
+    total = clock
+    first_x0 = plans[0][1]
+    cursor[0] = (0.0, first_x0)
+
+    def anim(attr, frames, fmt="{:.1f}"):
+        if frames[0][0] > 0:
+            frames = [(0.0, frames[0][1] if attr == "x" else 0.0)] + frames
+        frames = frames + [(total, frames[-1][1])]
+        keys = ";".join(f"{min(tm / total, 1):.4f}" for tm, _ in frames)
+        vals = ";".join(fmt.format(v) for _, v in frames)
+        return (f'<animate attributeName="{attr}" dur="{total:.2f}s" repeatCount="indefinite" '
+                f'calcMode="discrete" keyTimes="{keys}" values="{vals}"/>')
+
+    base = h / 2 + size * 0.35
+    defs, texts = [], []
+    for i, (line, x0, lw, frames) in enumerate(plans):
+        static = lw + 2 if i == 0 else 0  # what a renderer without SMIL shows: the first line
+        defs.append(f'<clipPath id="c{i}"><rect x="{x0:.1f}" y="0" width="{static:.1f}" height="{h}">'
+                    f'{anim("width", frames)}</rect></clipPath>')
+        texts.append(f'<text x="{x0:.1f}" y="{base:.1f}" clip-path="url(#c{i})">{esc(line)}</text>')
+    ch = size * 1.15
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{esc(" · ".join(lines))}">
+<defs>{"".join(defs)}</defs>
+<g font-family="{MONO}" font-size="{size}" font-weight="600" fill="{t["text"]}">{"".join(texts)}</g>
+<rect x="{first_x0:.1f}" y="{(h - ch) / 2:.1f}" width="3" height="{ch:.1f}" fill="{t["text"]}">{anim("x", cursor)}<animate attributeName="opacity" values="1;1;0;0" dur="1s" repeatCount="indefinite"/></rect>
 </svg>
 '''
 
 
-def digest_svg(t, d):
-    """A weekly briefing card, styled like edmoodle-bot's /week push."""
-    w, h = 720, 150
-    cells = [("提交", d["commits"]), ("Pull Request", d["prs"]), ("活跃仓库", d["repos"])]
-    cw = (w - 48) / 3
-    body = "".join(
-        f'<text x="{24 + cw * i + cw / 2:.0f}" y="96" font-size="34" font-weight="700" fill="{t["text"]}" text-anchor="middle">{v}</text>'
-        f'<text x="{24 + cw * i + cw / 2:.0f}" y="120" font-size="13" fill="{t["muted"]}" text-anchor="middle">{esc(k)}</text>'
-        for i, (k, v) in enumerate(cells))
-    top = f"最忙：{d['top']}" if d["top"] else "这周在休息"
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" font-family="{FONT}">
-<rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="16" fill="{t["panel"]}" stroke="{t["border"]}"/>
-<rect x="1" y="20" width="4" height="30" rx="2" fill="{t["accent"]}"/>
-<text x="24" y="34" font-size="15" font-weight="600" fill="{t["text"]}">本周摘要</text>
-<text x="24" y="52" font-size="12" fill="{t["muted"]}">{esc(d["range"])} · {esc(top)}</text>
-<text x="{w - 24}" y="34" font-size="12" fill="{t["muted"]}" text-anchor="end">更新于 {esc(d["updated"])}</text>
-{body}
+def badge_svg(t, label):
+    """A pill linking to the featured project, in the spirit of a personal-site badge."""
+    name, fs, h = FEATURED, 13, 32
+    w1 = len(name) * fs * 0.6 + 44
+    w2 = sum(char_w(c, 12) for c in label) + 28
+    w = w1 + w2
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w:.0f}" height="{h}" viewBox="0 0 {w:.0f} {h}" font-family="{MONO}">
+<rect x="0.5" y="0.5" width="{w - 1:.0f}" height="{h - 1}" rx="{(h - 1) / 2}" fill="{t["bg"]}" stroke="{t["border"]}"/>
+<path d="M{w1:.0f} 7V{h - 7}" stroke="{t["border"]}"/>
+<circle cx="18" cy="{h / 2}" r="4" fill="{t["add"]}"/>
+<text x="30" y="{h / 2 + 4.5}" font-size="{fs}" font-weight="600" fill="{t["text"]}">{esc(name)}</text>
+<text x="{w1 + 14:.0f}" y="{h / 2 + 4}" font-size="12" fill="{t["muted"]}">{esc(label)}</text>
 </svg>
 '''
 
 
-def ago(when, now):
-    days = (now - when).days
-    return "今天" if days <= 0 else ("昨天" if days == 1 else f"{days} 天前")
+def activity_svg(t, s, d):
+    """Seven-day panel: five counters on the left, commits per day on the right."""
+    w, h = 720, 170
+    cells = [(d["commits"], t["text"]), (d["prs"], t["text"]), (d["repos"], t["text"]),
+             (f"+{d['added']:,}", t["add"]), (f"−{d['removed']:,}", t["rem"])]
+    cw = 94
+    nums = "".join(
+        f'<text x="{24 + cw * i + cw / 2:.0f}" y="88" font-size="24" font-weight="700" fill="{color}" text-anchor="middle">{esc(v)}</text>'
+        f'<text x="{24 + cw * i + cw / 2:.0f}" y="110" font-size="11" fill="{t["muted"]}" text-anchor="middle">{esc(s["cells"][i])}</text>'
+        for i, (v, color) in enumerate(cells))
+    peak = max(d["per_day"]) or 1
+    bars = []
+    for i, (n, label) in enumerate(zip(d["per_day"], d["day_labels"])):
+        x = 528 + i * 24
+        bh = max(2, round(56 * n / peak)) if n else 2
+        bars.append(f'<rect x="{x}" y="{104 - bh}" width="16" height="{bh}" rx="2" fill="{t["text"] if n else t["weak"]}"/>'
+                    f'<text x="{x + 8}" y="124" font-size="11" fill="{t["muted"]}" text-anchor="middle">{esc(label)}</text>')
+    top = s["top"].format(d["top"]) if d["top"] else s["idle"]
+    spacing = ' letter-spacing="1.5"' if s["title"].isascii() else ""
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" font-family="{MONO}">
+<rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="12" fill="{t["bg"]}" stroke="{t["border"]}"/>
+<text x="24" y="34" font-size="12" font-weight="600"{spacing} fill="{t["muted"]}">{esc(s["title"])}</text>
+<text x="{w - 24}" y="34" font-size="12" fill="{t["muted"]}" text-anchor="end">{esc(d["range"])}</text>
+<path d="M504 52V124" stroke="{t["border"]}"/>
+{nums}
+{"".join(bars)}
+<text x="24" y="152" font-size="11" fill="{t["muted"]}">{esc(top)}</text>
+<text x="{w - 24}" y="152" font-size="11" fill="{t["muted"]}" text-anchor="end">{esc(s["updated"].format(d["updated"]))}</text>
+</svg>
+'''
+
+
+def when(ts):
+    return dt.datetime.fromisoformat(ts.replace("Z", "+00:00"))
+
+
+def ago(s, then, now):
+    days = (now.astimezone(TZ).date() - then.astimezone(TZ).date()).days
+    return s["today"] if days <= 0 else (s["yesterday"] if days == 1 else s["ago"].format(days))
+
+
+def describe(desc, lang):
+    """Repo descriptions here read 'English | 中文'; keep the part for this language, up to its colon."""
+    parts = (desc or "").split(" | ")
+    if lang == "en":
+        return parts[0].split(": ")[0].strip()
+    return parts[-1].split("：")[0].strip()
 
 
 def collect(now):
     since = now - dt.timedelta(days=7)
     iso = since.strftime("%Y-%m-%dT%H:%M:%SZ")
+    today = now.astimezone(TZ).date()
+    days = [today - dt.timedelta(days=6 - i) for i in range(7)]
+    per_day = dict.fromkeys(days, 0)
     repos = [r for r in get(f"users/{USER}/repos?sort=pushed&per_page=30&type=owner")
              if not r["fork"] and r["name"].lower() != USER.lower()]
-    commits, per_repo = 0, {}
+    commits, added, removed, per_repo = 0, 0, 0, {}
     for r in repos:
-        pushed = dt.datetime.fromisoformat(r["pushed_at"].replace("Z", "+00:00"))
-        if pushed < since:
+        if when(r["pushed_at"]) < since:
             continue
-        n = len(get(f"repos/{r['full_name']}/commits?author={USER}&since={iso}&per_page=100"))
-        commits += n
-        if n:
-            per_repo[r["name"]] = n
+        for c in get(f"repos/{r['full_name']}/commits?author={USER}&since={iso}&per_page=100"):
+            commits += 1
+            per_repo[r["name"]] = per_repo.get(r["name"], 0) + 1
+            day = when(c["commit"]["author"]["date"]).astimezone(TZ).date()
+            if day in per_day:
+                per_day[day] += 1
+            stats = get(f"repos/{r['full_name']}/commits/{c['sha']}").get("stats", {})
+            added += stats.get("additions", 0)
+            removed += stats.get("deletions", 0)
     prs = get("search/issues?per_page=50&q=" + urllib.parse.quote(f"author:{USER} type:pr created:>={since:%Y-%m-%d}"))
-    digest = dict(
-        commits=commits, prs=prs["total_count"], repos=len(per_repo),
+    data = dict(
+        commits=commits, prs=prs["total_count"], repos=len(per_repo), added=added, removed=removed,
+        per_day=[per_day[x] for x in days],
         top=max(per_repo, key=per_repo.get) if per_repo else "",
-        range=f"{since.astimezone(TZ):%m-%d} 至 {now.astimezone(TZ):%m-%d}",
+        range=f"{since.astimezone(TZ):%m-%d} → {now.astimezone(TZ):%m-%d}",
         updated=f"{now.astimezone(TZ):%m-%d %H:%M}",
+        weekdays=[x.weekday() for x in days],
     )
+    return data, repos[:5], prs["items"], per_repo
+
+
+def feed_md(lang, repos, pr_items, per_repo, now):
+    s = TEXT[lang]
     feed = []
-    for r in repos[:5]:
-        pushed = dt.datetime.fromisoformat(r["pushed_at"].replace("Z", "+00:00"))
-        desc = (r["description"] or "").split(" | ")[-1].split("：")[0]
+    for r in repos:
         n = per_repo.get(r["name"])
-        note = f"本周 {n} 个提交" if n else "有更新"
-        feed.append((pushed, f"[{r['name']}]({r['html_url']})", note, desc))
-    for item in prs["items"]:
+        if lang == "en":
+            note = s["commits"].format(n, "" if n == 1 else "s") if n else s["touched"].format(ago(s, when(r["pushed_at"]), now))
+        else:
+            note = s["commits"].format(n, "") if n else s["touched"].format(ago(s, when(r["pushed_at"]), now))
+        feed.append((when(r["pushed_at"]), f"[{r['name']}]({r['html_url']})", describe(r["description"], lang), note))
+    for item in pr_items:
         repo = item["repository_url"].split("repos/")[-1]
         if repo.split("/")[0].lower() == USER.lower():
             continue
-        made = dt.datetime.fromisoformat(item["created_at"].replace("Z", "+00:00"))
-        feed.append((made, f"[{repo}]({item['html_url']})", "提交了 PR", item["title"]))
+        made = when(item["created_at"])
+        feed.append((made, f"[{repo}]({item['html_url']})", item["title"], s["pr"].format(ago(s, made, now))))
     feed.sort(key=lambda f: f[0], reverse=True)
-    lines = [f"- `{ago(w, now)}` **{name}** {note}" + (f"：{desc}" if desc else "")
-             for w, name, note, desc in feed[:6]]
-    return digest, "\n".join(lines) or "- 最近很安静，可能在写作业"
+    lines = [f"- **{name}**" + (f" — {desc}" if desc else "") + f" <sub>{note}</sub>"
+             for _, name, desc, note in feed[:6]]
+    return "\n".join(lines) or s["quiet"]
 
 
 def main():
     ASSETS.mkdir(exist_ok=True)
     now = dt.datetime.now(dt.timezone.utc)
-    digest, feed = collect(now)
-    for name, t in THEMES.items():
-        (ASSETS / f"header-{name}.svg").write_text(header_svg(t), encoding="utf-8")
-        (ASSETS / f"digest-{name}.svg").write_text(digest_svg(t, digest), encoding="utf-8")
-    text = README.read_text(encoding="utf-8")
-    text = re.sub(r"(<!-- RECENT_ACTIVITY:START -->).*?(<!-- RECENT_ACTIVITY:END -->)",
-                  lambda m: f"{m[1]}\n{feed}\n{m[2]}", text, flags=re.S)
-    README.write_text(text, encoding="utf-8")
+    data, repos, pr_items, per_repo = collect(now)
+    for lang, s in TEXT.items():
+        d = dict(data, day_labels=[s["days"][k] for k in data["weekdays"]])
+        for theme, t in THEMES.items():
+            (ASSETS / f"header-{lang}-{theme}.svg").write_text(typing_svg(s["header"], t), encoding="utf-8")
+            (ASSETS / f"badge-{lang}-{theme}.svg").write_text(badge_svg(t, s["badge"]), encoding="utf-8")
+            (ASSETS / f"activity-{lang}-{theme}.svg").write_text(activity_svg(t, s, d), encoding="utf-8")
+        readme = READMES[lang]
+        feed = feed_md(lang, repos, pr_items, per_repo, now)
+        text = readme.read_text(encoding="utf-8")
+        text = re.sub(r"(<!-- RECENT_ACTIVITY:START -->).*?(<!-- RECENT_ACTIVITY:END -->)",
+                      lambda m: f"{m[1]}\n{feed}\n{m[2]}", text, flags=re.S)
+        readme.write_text(text, encoding="utf-8")
 
 
 if __name__ == "__main__":
