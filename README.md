@@ -1,18 +1,17 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=600&size=30&duration=2500&pause=1000&center=true&vCenter=true&width=600&height=70&lines=Procode;Monash+Computer+Science;Building+self-hosted+tools&color=FAFAFA">
-  <source media="(prefers-color-scheme: light)" srcset="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=600&size=30&duration=2500&pause=1000&center=true&vCenter=true&width=600&height=70&lines=Procode;Monash+Computer+Science;Building+self-hosted+tools&color=171717">
-  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=600&size=30&duration=2500&pause=1000&center=true&vCenter=true&width=600&height=70&lines=Procode;Monash+Computer+Science;Building+self-hosted+tools&color=FAFAFA" alt="Procode · Monash Computer Science" />
+  <source media="(prefers-color-scheme: dark)" srcset="&color=FAFAFA">
+  <source media="(prefers-color-scheme: light)" srcset="&color=171717">
+  <img src="&color=FAFAFA" alt="Procode" />
 </picture>
 
 <br/><br/>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/card-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="assets/card-light.svg">
-  <img src="assets/card-dark.svg" width="460" alt="最近 7 天的 GitHub 活动" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://github-readme-stats.vercel.app/api?username=byProCode&show_icons=true&hide_border=true&count_private=true&bg_color=0d1117&title_color=fafafa&text_color=a3a3a3&icon_color=a3a3a3">
+  <source media="(prefers-color-scheme: light)" srcset="https://github-readme-stats.vercel.app/api?username=byProCode&show_icons=true&hide_border=true&count_private=true&bg_color=ffffff&title_color=171717&text_color=737373&icon_color=737373">
+  <img height="155" src="https://github-readme-stats.vercel.app/api?username=byProCode&show_icons=true&hide_border=true&count_private=true&bg_color=0d1117&title_color=fafafa&text_color=a3a3a3&icon_color=a3a3a3" alt="GitHub Stats" />
 </picture>
 
 </div>
-
