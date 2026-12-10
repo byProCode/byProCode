@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["scripts/**", ".github/workflows/update.yml", ".github/profile-3d.json"]
+    paths: ["scripts/**", ".github/workflows/update.yml"]
 
 permissions:
   contents: write
@@ -21,18 +21,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: 3D 贡献日历（黑白两套）
-        uses: yoshi389111/github-profile-3d-contrib@v0.9.3
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          USERNAME: ${{ github.repository_owner }}
-          SETTING_JSON: .github/profile-3d.json
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: 标题、活动面板、最近动态
+      - name: 标题、夜空图、活动面板、最近动态
         run: python scripts/update.py
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -41,7 +34,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add README.md README.zh-CN.md assets profile-3d-contrib
+          git add README.md README.zh-CN.md assets
           if ! git diff --cached --quiet; then
             git commit -m "Update profile digest"
             git push

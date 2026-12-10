@@ -1,11 +1,13 @@
-"""Regenerate the profile's typing header, project badge, 7-day activity panel and recent activity list.
+"""Regenerate the profile's typing header, project badge, night-sky year chart, 7-day panel and activity list.
 
 Stdlib only. Run daily by .github/workflows/update.yml; locally: GITHUB_TOKEN=... python scripts/update.py
 Writes English (README.md) and Chinese (README.zh-CN.md) variants, each in a dark and a light theme.
 """
 import datetime as dt
+import hashlib
 import html
 import json
+import math
 import os
 import re
 import urllib.parse
@@ -36,6 +38,10 @@ TEXT = {
         commits="{} commit{} this week", touched="updated {}", pr="opened a PR · {}",
         today="today", yesterday="yesterday", ago="{} days ago",
         quiet="- Quiet week. Probably doing assignments.",
+        sky_title="A YEAR OF NIGHTS", sky_legend="Every dot is a day. Days with commits light up.",
+        sky_stats="{total} contributions · {lit} nights lit · best streak {streak}",
+        brightest="brightest · {mon} {d} · {n}",
+        months=["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"],
     ),
     "zh": dict(
         header=["Procode", "Monash 计算机专业学生", "把无聊的事交给代码"],
@@ -45,6 +51,10 @@ TEXT = {
         commits="本周 {} 个提交{}", touched="{}有更新", pr="提了 PR · {}",
         today="今天", yesterday="昨天", ago="{} 天前",
         quiet="- 最近很安静，可能在写作业",
+        sky_title="一年的夜空", sky_legend="每个点是一天，有提交的那天会亮起来",
+        sky_stats="{total} 次贡献 · 点亮 {lit} 晚 · 最长连续 {streak} 天",
+        brightest="最亮的一晚 · {m}月{d}日 · {n} 次",
+        months=[f"{i}月" for i in range(1, 13)],
     ),
 }
 
@@ -167,6 +177,151 @@ def activity_svg(t, s, d):
 '''
 
 
+def graphql(query, variables):
+    token = os.environ.get("GITHUB_TOKEN")
+    if not token:
+        raise RuntimeError("GITHUB_TOKEN is required for the contribution calendar")
+    req = urllib.request.Request(
+        "https://api.github.com/graphql", data=json.dumps({"query": query, "variables": variables}).encode(),
+        headers={"Authorization": "Bearer " + token, "User-Agent": "profile-readme-updater"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        body = json.load(r)
+    if body.get("errors"):
+        raise RuntimeError(body["errors"])
+    return body["data"]
+
+
+def calendar():
+    """The last year of contributions as [(week index, date, count)]."""
+    data = graphql("query($login:String!){user(login:$login){contributionsCollection{contributionCalendar{"
+                   "totalContributions weeks{contributionDays{date contributionCount}}}}}}", {"login": USER})
+    cal = data["user"]["contributionsCollection"]["contributionCalendar"]
+    days = [(w, dt.date.fromisoformat(d["date"]), d["contributionCount"])
+            for w, week in enumerate(cal["weeks"]) for d in week["contributionDays"]]
+    return dict(total=cal["totalContributions"], weeks=len(cal["weeks"]), days=days)
+
+
+def rnd(key, salt):
+    """A stable pseudo-random number in [0, 1) for a date, so a star never moves between runs."""
+    return int(hashlib.md5(f"{salt}:{key}".encode()).hexdigest()[:8], 16) / 0x100000000
+
+
+def sky_svg(t, s, cal):
+    """A year as a night sky: every day is a star, days with contributions light up,
+    and the brightest nights of each streak are joined into a constellation."""
+    w, h = 720, 300
+    top, bottom = 58, 230
+    weeks = max(cal["weeks"] - 1, 1)
+    peak = max((c for _, _, c in cal["days"]), default=0) or 1
+
+    def place(week, day):
+        x = 62 + week / weeks * 596 + (rnd(day, "x") - 0.5) * 44
+        band = 144 + 30 * math.sin(2 * math.pi * week / weeks * 1.2 + 0.5)  # a slow Milky Way curve
+        spread = (rnd(day, "a") + rnd(day, "b") + rnd(day, "c")) / 3 - 0.5
+        return x, min(bottom, max(top, band + spread * 170))
+
+    nights = sum(1 for _, _, c in cal["days"] if c)
+    k = max(0.55, min(1.0, (45 / nights) ** 0.35)) if nights else 1.0  # a crowded sky gets smaller, calmer stars
+    dust, stars, lit = [], [], []
+    for week, day, count in cal["days"]:
+        x, y = place(week, day)
+        if not count:
+            dust.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{0.5 + 0.5 * rnd(day, "r"):.2f}" '
+                        f'opacity="{0.22 + 0.4 * rnd(day, "o"):.2f}"/>')
+            continue
+        r = (1.5 + 2.3 * math.sqrt(count / peak)) * k
+        lit.append(dict(day=day, count=count, x=x, y=y, r=r))
+        spark = ""
+        if count >= 0.6 * peak:
+            a = r * 4.2
+            spark = (f'<path d="M{x - a:.1f} {y:.1f}H{x + a:.1f}M{x:.1f} {y - a:.1f}V{y + a:.1f}" '
+                     f'stroke="{t["text"]}" stroke-width=".7" opacity=".65"/>')
+        stars.append(
+            f'<g class="s" style="animation-duration:{2.6 + 2.4 * rnd(day, "d"):.1f}s;animation-delay:-{4 * rnd(day, "p"):.1f}s">'
+            f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r * 3.2:.1f}" opacity="{0.09 * k:.3f}"/>'
+            f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r * 1.9:.1f}" opacity="{0.14 * k:.3f}"/>'
+            f'{spark}<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}"/></g>')
+
+    # Constellations: a run of nearby active days, at most twelve nights long; join its six brightest.
+    chains, streak, best_streak, prev = [], 0, 0, None
+    for star in lit:
+        gap = (star["day"] - prev["day"]).days if prev else None
+        streak = streak + 1 if gap == 1 else 1
+        best_streak = max(best_streak, streak)
+        if prev and gap <= 2 and len(chains[-1]) < 12:
+            chains[-1].append(star)
+        else:
+            chains.append([star])
+        prev = star
+    lines = []
+    for n, chain in enumerate(c for c in chains if len(c) > 1):
+        pick = sorted(sorted(chain, key=lambda p: -p["count"])[:6], key=lambda p: p["x"])
+        path, rest = [pick[0]], pick[1:]
+        while rest:  # nearest neighbour, so the figure reads as a shape instead of a zigzag
+            nxt = min(rest, key=lambda p: (p["x"] - path[-1]["x"]) ** 2 + (p["y"] - path[-1]["y"]) ** 2)
+            rest.remove(nxt)
+            path.append(nxt)
+        d = "M" + "L".join(f'{p["x"]:.1f} {p["y"]:.1f}' for p in path)
+        lines.append(f'<path class="c" style="animation-delay:{0.3 + 0.15 * (n % 12):.2f}s" pathLength="1" d="{d}"/>')
+
+    label = ""
+    if lit:
+        b = max(lit, key=lambda p: (p["count"], p["day"]))
+        txt = s["brightest"].format(m=b["day"].month, d=b["day"].day, mon=f"{b['day']:%b}", n=b["count"])
+        tw, reach = sum(char_w(c, 10) for c in txt), b["r"] * 4.2 + 6
+        x0 = min(max(b["x"] - tw / 2, 28), w - 28 - tw)
+        spots = [(x0, b["y"] + reach + 9), (x0, b["y"] - reach - 2),  # below, above, left, right of the star
+                 (b["x"] - reach - tw, b["y"] + 3.5), (b["x"] + reach, b["y"] + 3.5)]
+
+        def clear(spot):  # inside the sky and not on top of another lit star
+            lx, ly = spot
+            if lx < 24 or lx + tw > w - 24 or ly - 10 < top - 8 or ly > bottom + 12:
+                return False
+            return not any(lx - p["r"] * 2 < p["x"] < lx + tw + p["r"] * 2 and ly - 11 - p["r"] * 2 < p["y"] < ly + 3 + p["r"] * 2
+                           for p in lit if p is not b)
+
+        lx, ly = next((sp for sp in spots if clear(sp)), spots[0])
+        label = (f'<rect x="{lx - 4:.1f}" y="{ly - 10:.1f}" width="{tw + 8:.1f}" height="14" rx="3" fill="{t["bg"]}" opacity=".8"/>'
+                 f'<text x="{lx:.1f}" y="{ly:.1f}" font-size="10" fill="{t["muted"]}">{esc(txt)}</text>')
+
+    months, last_x, seen = [], -99, None
+    for week, day, _ in cal["days"]:
+        if day.month != seen and (seen is None or day.day <= 7):
+            x = 62 + week / weeks * 596
+            if seen is not None and x - last_x >= 30:
+                months.append(f'<text x="{x:.0f}" y="254" font-size="9" fill="{t["muted"]}" text-anchor="middle" '
+                              f'opacity=".8">{esc(s["months"][day.month - 1])}</text>')
+                last_x = x
+        seen = day.month
+
+    first, last = cal["days"][0][1], cal["days"][-1][1]
+    stats = s["sky_stats"].format(total=cal["total"], lit=len(lit), streak=best_streak)
+    spacing = ' letter-spacing="1.5"' if s["sky_title"].isascii() else ""
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" font-family="{MONO}">
+<defs><linearGradient id="tail" gradientUnits="userSpaceOnUse" x1="-54" y1="-21" x2="0" y2="0"><stop offset="0" stop-color="{t["text"]}" stop-opacity="0"/><stop offset="1" stop-color="{t["text"]}"/></linearGradient></defs>
+<style>
+@keyframes tw{{0%,100%{{opacity:1}}50%{{opacity:.45}}}}
+@keyframes draw{{to{{stroke-dashoffset:0}}}}
+@keyframes shoot{{0%{{transform:translate(210px,66px);opacity:0}}1.5%{{opacity:.9}}6%{{transform:translate(400px,140px);opacity:0}}100%{{transform:translate(400px,140px);opacity:0}}}}
+.s{{animation:tw 3s ease-in-out infinite}}
+.c{{fill:none;stroke:{t["muted"]};stroke-width:.8;stroke-linecap:round;opacity:.6;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.4s ease-out forwards}}
+.m{{animation:shoot 13s linear 2.5s infinite;opacity:0}}
+</style>
+<rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="12" fill="{t["bg"]}" stroke="{t["border"]}"/>
+<text x="24" y="34" font-size="12" font-weight="600"{spacing} fill="{t["muted"]}">{esc(s["sky_title"])}</text>
+<text x="{w - 24}" y="34" font-size="12" fill="{t["muted"]}" text-anchor="end">{first:%Y-%m-%d} → {last:%Y-%m-%d}</text>
+<g fill="{t["muted"]}">{"".join(dust)}</g>
+{"".join(lines)}
+<g fill="{t["text"]}">{"".join(stars)}</g>
+<g class="m"><path d="M-54 -21L0 0" stroke="url(#tail)" stroke-width="1.4" stroke-linecap="round"/></g>
+{label}
+{"".join(months)}
+<text x="24" y="282" font-size="11" fill="{t["muted"]}">{esc(s["sky_legend"])}</text>
+<text x="{w - 24}" y="282" font-size="11" fill="{t["muted"]}" text-anchor="end">{esc(stats)}</text>
+</svg>
+'''
+
+
 def when(ts):
     return dt.datetime.fromisoformat(ts.replace("Z", "+00:00"))
 
@@ -243,12 +398,19 @@ def main():
     ASSETS.mkdir(exist_ok=True)
     now = dt.datetime.now(dt.timezone.utc)
     data, repos, pr_items, per_repo = collect(now)
+    try:
+        cal = calendar()
+    except Exception as e:  # keep yesterday's sky rather than fail the whole run
+        print("contribution calendar unavailable:", e)
+        cal = None
     for lang, s in TEXT.items():
         d = dict(data, day_labels=[s["days"][k] for k in data["weekdays"]])
         for theme, t in THEMES.items():
             (ASSETS / f"header-{lang}-{theme}.svg").write_text(typing_svg(s["header"], t), encoding="utf-8")
             (ASSETS / f"badge-{lang}-{theme}.svg").write_text(badge_svg(t, s["badge"]), encoding="utf-8")
             (ASSETS / f"activity-{lang}-{theme}.svg").write_text(activity_svg(t, s, d), encoding="utf-8")
+            if cal:
+                (ASSETS / f"sky-{lang}-{theme}.svg").write_text(sky_svg(t, s, cal), encoding="utf-8")
         readme = READMES[lang]
         feed = feed_md(lang, repos, pr_items, per_repo, now)
         text = readme.read_text(encoding="utf-8")
