@@ -4,7 +4,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/header-zh-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/header-zh-light.svg">
-  <img src="assets/header-zh-dark.svg" width="720" alt="Procode。Monash 计算机专业学生。把无聊的事交给代码。" />
+  <img src="assets/header-zh-dark.svg" width="720" alt="Procode。Monash 计算机专业学生。这个我写个脚本。花的时间更长，但值了。" />
 </picture>
 
 <sub><a href="https://github.com/byProCode">English</a> · <b>中文</b></sub>

@@ -31,7 +31,8 @@ MONO = "'JetBrains Mono', 'SF Mono', Menlo, Consolas, 'Liberation Mono', 'PingFa
 
 TEXT = {
     "en": dict(
-        header=["Procode", "CS Student @ Monash", "Automate the boring stuff"],
+        header=["Procode", "CS Student @ Monash", ["I'll do it by hand", "I'll do it with a script"],
+                "...it took longer. Worth it."],
         badge="Ed · Moodle · OnTrack → Telegram",
         title="LAST 7 DAYS", cells=["Commits", "PRs", "Projects", "Added", "Removed"],
         days="MTWTFSS", top="Most active: {}", idle="Quiet week", updated="Updated {} UTC+8",
@@ -44,7 +45,7 @@ TEXT = {
         months=["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"],
     ),
     "zh": dict(
-        header=["Procode", "Monash 计算机专业学生", "把无聊的事交给代码"],
+        header=["Procode", "Monash 计算机专业学生", ["这个我手动做", "这个我写个脚本"], "……花的时间更长，但值了"],
         badge="Ed · Moodle · OnTrack → Telegram",
         title="最近 7 天", cells=["提交", "PR", "项目", "新增行", "删除行"],
         days="一二三四五六日", top="最忙：{}", idle="这周在休息", updated="更新于 {}（UTC+8）",
@@ -77,39 +78,53 @@ def char_w(c, size):
     return size if ord(c) > 0x2E80 else size * 0.6  # monospace Latin is 0.6em, CJK is 1em
 
 
-def typing_svg(lines, t, size=28, w=720, h=64):
-    """Lines are typed one at a time, held, erased, then the next one starts. SMIL, so it plays in <img>."""
-    type_dt, hold, erase_dt, gap = 0.08, 1.8, 0.03, 0.35
-    clock, plans, cursor = 0.3, [], [(0.0, None)]
-    for line in lines:
-        cum, acc = [], 0.0
-        for c in line:
-            acc += char_w(c, size)
-            cum.append(acc)
-        x0 = (w - acc) / 2
-        frames = [(clock, 0.0)]
-        cursor.append((clock, x0))
-        for cw in cum:
-            clock += type_dt
-            frames.append((clock, cw))
-            cursor.append((clock, x0 + cw))
-        clock += hold
-        for cw in list(reversed(cum[:-1])) + [0.0]:
-            clock += erase_dt
-            frames.append((clock, cw))
-            cursor.append((clock, x0 + cw))
-        clock += gap
-        plans.append((line, x0, acc, frames))
+def typing_svg(script, t, size=28, w=720, h=64):
+    """Lines are typed one at a time, held, erased, then the next one starts. SMIL, so it plays in <img>.
+
+    An entry of `script` is a line, or a list of lines for a change of mind: the first is typed,
+    backspaced only as far as the words it shares with the next, and the next carries on from there.
+    """
+    type_dt, hold, rethink, erase_dt, gap = 0.08, 1.8, 0.7, 0.03, 0.35
+    clock, plans, cursor = 0.3, [], []
+    for entry in script:
+        group = [entry] if isinstance(entry, str) else list(entry)
+        cums = []
+        for line in group:
+            cum, acc = [], 0.0
+            for c in line:
+                acc += char_w(c, size)
+                cum.append(acc)
+            cums.append(cum)
+        x0 = (w - max(c[-1] for c in cums)) / 2  # one left edge for the whole group, so the kept words stay put
+        keep = 0  # characters already on screen, inherited from the line before
+        for k, (line, cum) in enumerate(zip(group, cums)):
+            nxt = group[k + 1] if k + 1 < len(group) else ""
+            share = 0
+            while share < min(len(line), len(nxt)) and line[share] == nxt[share]:
+                share += 1
+            frames = [(clock, cum[keep - 1] if keep else 0.0)]
+            cursor.append((clock, x0 + frames[0][1]))
+            for cw in cum[keep:]:
+                clock += type_dt
+                frames.append((clock, cw))
+                cursor.append((clock, x0 + cw))
+            clock += hold if not nxt else rethink
+            for n in range(len(line) - 1, share - 1, -1):
+                clock += erase_dt * (2.5 if nxt else 1)  # a slower, more deliberate backspace when changing course
+                width = cum[n - 1] if n else 0.0
+                frames.append((clock, width))
+                cursor.append((clock, x0 + width))
+            clock += gap
+            frames.append((clock, 0.0))  # hand over to the next line at the same instant it appears
+            plans.append((line, x0, cum[-1], frames))
+            keep = share
     total = clock
     first_x0 = plans[0][1]
-    cursor[0] = (0.0, first_x0)
 
-    def anim(attr, frames, fmt="{:.1f}"):
-        if frames[0][0] > 0:
-            frames = [(0.0, frames[0][1] if attr == "x" else 0.0)] + frames
-        frames = frames + [(total, frames[-1][1])]
+    def anim(attr, frames, start):
+        frames = [(0.0, start)] + frames + [(total, frames[-1][1])]
         keys = ";".join(f"{min(tm / total, 1):.4f}" for tm, _ in frames)
-        vals = ";".join(fmt.format(v) for _, v in frames)
+        vals = ";".join(f"{v:.1f}" for _, v in frames)
         return (f'<animate attributeName="{attr}" dur="{total:.2f}s" repeatCount="indefinite" '
                 f'calcMode="discrete" keyTimes="{keys}" values="{vals}"/>')
 
@@ -118,13 +133,14 @@ def typing_svg(lines, t, size=28, w=720, h=64):
     for i, (line, x0, lw, frames) in enumerate(plans):
         static = lw + 2 if i == 0 else 0  # what a renderer without SMIL shows: the first line
         defs.append(f'<clipPath id="c{i}"><rect x="{x0:.1f}" y="0" width="{static:.1f}" height="{h}">'
-                    f'{anim("width", frames)}</rect></clipPath>')
-        texts.append(f'<text x="{x0:.1f}" y="{base:.1f}" clip-path="url(#c{i})">{esc(line)}</text>')
+                    f'{anim("width", frames, 0.0)}</rect></clipPath>')
+        texts.append(f'<text x="{x0:.1f}" y="{base:.1f}" clip-path="url(#c{i})" xml:space="preserve">{esc(line)}</text>')
     ch = size * 1.15
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{esc(" · ".join(lines))}">
+    spoken = " · ".join(e if isinstance(e, str) else e[-1] for e in script)
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{esc(spoken)}">
 <defs>{"".join(defs)}</defs>
 <g font-family="{MONO}" font-size="{size}" font-weight="600" fill="{t["text"]}">{"".join(texts)}</g>
-<rect x="{first_x0:.1f}" y="{(h - ch) / 2:.1f}" width="3" height="{ch:.1f}" fill="{t["text"]}">{anim("x", cursor)}<animate attributeName="opacity" values="1;1;0;0" dur="1s" repeatCount="indefinite"/></rect>
+<rect x="{first_x0:.1f}" y="{(h - ch) / 2:.1f}" width="3" height="{ch:.1f}" fill="{t["text"]}">{anim("x", cursor, first_x0)}<animate attributeName="opacity" values="1;1;0;0" dur="1s" repeatCount="indefinite"/></rect>
 </svg>
 '''
 
