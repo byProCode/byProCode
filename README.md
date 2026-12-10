@@ -1,8 +1,7 @@
 <h2 align="center">你好，我是 Procode 👋</h2>
 
-<p align="center">Monash 计算机专业学生 · 喜欢把重复的事情交给代码</p>
+<p align="center">Monash 计算机专业 · 喜欢把重复的事情交给代码</p>
 
-我在 Monash 读计算机，平时写一些能让自己和同学少操心的小工具：自托管、只读、尽量不依赖第三方库。
 
 ## 🔧 正在做
 
