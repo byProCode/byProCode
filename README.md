@@ -27,6 +27,7 @@
 ### 🔔 最近推送
 
 <!-- RECENT_ACTIVITY:START -->
+- `今天` **[edmoodle-bot](https://github.com/byProCode/edmoodle-bot)** 本周 2 个提交：自托管的 Monash 学习助手 Telegram 机器人：Ed、Moodle、OnTrack、考试推送，截止提醒，成绩与 WAM 估算（只读）
 <!-- RECENT_ACTIVITY:END -->
 
 <sub>摘要和推送由 GitHub Action 每天自动生成，就像 edmoodle-bot 每天早上给我发早报一样。博客即将上线。</sub>
