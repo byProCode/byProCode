@@ -1,8 +1,8 @@
 <h2 align="center">你好，我是 Procode 👋</h2>
 
-<p align="center">Monash 计算机专业大一学生 · 喜欢把重复的事情交给代码</p>
+<p align="center">Monash 计算机专业学生 · 喜欢把重复的事情交给代码</p>
 
-我在 Monash 读计算机大一，平时写一些能让自己和同学少操心的小工具：自托管、只读、尽量不依赖第三方库。
+我在 Monash 读计算机，平时写一些能让自己和同学少操心的小工具：自托管、只读、尽量不依赖第三方库。
 
 ## 🔧 正在做
 
@@ -31,4 +31,4 @@
 - 博客：即将上线
 - 有问题或建议，欢迎在 [edmoodle-bot 的 Issues](https://github.com/byProCode/edmoodle-bot/issues) 里留言
 
-<sub>English: First-year Computer Science student at Monash, building small self-hosted tools. Check out <a href="https://github.com/byProCode/edmoodle-bot">edmoodle-bot</a>, a read-only Telegram study assistant for Ed, Moodle, OnTrack and exams.</sub>
+<sub>English: Computer Science student at Monash, building small self-hosted tools. Check out <a href="https://github.com/byProCode/edmoodle-bot">edmoodle-bot</a>, a read-only Telegram study assistant for Ed, Moodle, OnTrack and exams.</sub>
