@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="396" height="32" viewBox="0 0 396 32" font-family="'JetBrains Mono', 'SF Mono', Menlo, Consolas, 'Liberation Mono', 'PingFang SC', 'Noto Sans CJK SC', monospace">
-<rect x="0.5" y="0.5" width="395" height="31" rx="15.5" fill="#ffffff" stroke="#d0d7de"/>
-<path d="M138 7V25" stroke="#d0d7de"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="444" height="32" viewBox="0 0 444 32" font-family="'JetBrains Mono', 'SF Mono', Menlo, Consolas, 'Liberation Mono', 'PingFang SC', 'Noto Sans CJK SC', monospace">
+<rect x="0.5" y="0.5" width="443" height="31" rx="15.5" fill="#ffffff" stroke="#d0d7de"/>
+<path d="M185 7V25" stroke="#d0d7de"/>
 <circle cx="18" cy="16.0" r="4" fill="#1a7f37"/>
-<text x="30" y="20.5" font-size="13" font-weight="600" fill="#171717">edmoodle-bot</text>
-<text x="152" y="20.0" font-size="12" fill="#737373">Ed · Moodle · OnTrack → Telegram</text>
+<text x="30" y="20.5" font-size="13" font-weight="600" fill="#171717">edmoodle-bot</text><text x="132" y="20.0" font-size="11" fill="#737373">v1.1.1</text>
+<text x="199" y="20.0" font-size="12" fill="#737373">Ed · Moodle · OnTrack → Telegram</text>
 </svg>

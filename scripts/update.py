@@ -10,6 +10,8 @@ import json
 import math
 import os
 import re
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -60,14 +62,31 @@ TEXT = {
 }
 
 
+def fetch(req, tries=3):
+    """Open a request and parse its JSON, retrying a few times on network errors and 5xx/429,
+    so one bad minute at the API doesn't cost the whole day's update."""
+    for attempt in range(1, tries + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.load(r)
+        except urllib.error.HTTPError as e:
+            if attempt == tries or (e.code < 500 and e.code != 429):
+                raise
+            print(f"{req.full_url}: HTTP {e.code}, retrying")
+        except (urllib.error.URLError, TimeoutError) as e:
+            if attempt == tries:
+                raise
+            print(f"{req.full_url}: {e}, retrying")
+        time.sleep(5 * attempt)
+
+
 def get(path):
     req = urllib.request.Request("https://api.github.com/" + path, headers={
         "Accept": "application/vnd.github+json", "User-Agent": "profile-readme-updater"})
     token = os.environ.get("GITHUB_TOKEN")
     if token:
         req.add_header("Authorization", "Bearer " + token)
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r)
+    return fetch(req)
 
 
 def esc(s):
@@ -145,17 +164,20 @@ def typing_svg(script, t, size=28, w=720, h=64):
 '''
 
 
-def badge_svg(t, label):
-    """A pill linking to the featured project, in the spirit of a personal-site badge."""
+def badge_svg(t, label, version=None):
+    """A pill linking to the featured project, in the spirit of a personal-site badge.
+    `version` is the project's latest release tag, shown after its name when there is one."""
     name, fs, h = FEATURED, 13, 32
-    w1 = len(name) * fs * 0.6 + 44
+    name_w = len(name) * fs * 0.6
+    ver = f'<text x="{30 + name_w + 8:.0f}" y="{h / 2 + 4}" font-size="11" fill="{t["muted"]}">{esc(version)}</text>' if version else ""
+    w1 = name_w + 44 + (len(version) * 11 * 0.6 + 8 if version else 0)
     w2 = sum(char_w(c, 12) for c in label) + 28
     w = w1 + w2
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w:.0f}" height="{h}" viewBox="0 0 {w:.0f} {h}" font-family="{MONO}">
 <rect x="0.5" y="0.5" width="{w - 1:.0f}" height="{h - 1}" rx="{(h - 1) / 2}" fill="{t["bg"]}" stroke="{t["border"]}"/>
 <path d="M{w1:.0f} 7V{h - 7}" stroke="{t["border"]}"/>
 <circle cx="18" cy="{h / 2}" r="4" fill="{t["add"]}"/>
-<text x="30" y="{h / 2 + 4.5}" font-size="{fs}" font-weight="600" fill="{t["text"]}">{esc(name)}</text>
+<text x="30" y="{h / 2 + 4.5}" font-size="{fs}" font-weight="600" fill="{t["text"]}">{esc(name)}</text>{ver}
 <text x="{w1 + 14:.0f}" y="{h / 2 + 4}" font-size="12" fill="{t["muted"]}">{esc(label)}</text>
 </svg>
 '''
@@ -200,8 +222,7 @@ def graphql(query, variables):
     req = urllib.request.Request(
         "https://api.github.com/graphql", data=json.dumps({"query": query, "variables": variables}).encode(),
         headers={"Authorization": "Bearer " + token, "User-Agent": "profile-readme-updater"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        body = json.load(r)
+    body = fetch(req)
     if body.get("errors"):
         raise RuntimeError(body["errors"])
     return body["data"]
@@ -338,6 +359,15 @@ def sky_svg(t, s, cal):
 '''
 
 
+def latest_release(repo):
+    """The repo's latest release tag, or None if it has none or the API won't say."""
+    try:
+        return get(f"repos/{USER}/{repo}/releases/latest").get("tag_name")
+    except Exception as e:  # a badge without a version beats a failed run
+        print("latest release unavailable:", e)
+        return None
+
+
 def when(ts):
     return dt.datetime.fromisoformat(ts.replace("Z", "+00:00"))
 
@@ -356,10 +386,12 @@ def describe(desc, lang):
 
 
 def collect(now):
-    since = now - dt.timedelta(days=7)
-    iso = since.strftime("%Y-%m-%dT%H:%M:%SZ")
+    # The panel's seven bars are today and the six days before it in UTC+8, so the counters
+    # start at that first day's midnight too, and the date range says exactly those days.
     today = now.astimezone(TZ).date()
     days = [today - dt.timedelta(days=6 - i) for i in range(7)]
+    since = dt.datetime.combine(days[0], dt.time(), TZ)
+    iso = since.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     per_day = dict.fromkeys(days, 0)
     repos = [r for r in get(f"users/{USER}/repos?sort=pushed&per_page=30&type=owner")
              if not r["fork"] and r["name"].lower() != USER.lower()]
@@ -376,12 +408,12 @@ def collect(now):
             stats = get(f"repos/{r['full_name']}/commits/{c['sha']}").get("stats", {})
             added += stats.get("additions", 0)
             removed += stats.get("deletions", 0)
-    prs = get("search/issues?per_page=50&q=" + urllib.parse.quote(f"author:{USER} type:pr created:>={since:%Y-%m-%d}"))
+    prs = get("search/issues?per_page=50&q=" + urllib.parse.quote(f"author:{USER} type:pr created:>={iso}"))
     data = dict(
         commits=commits, prs=prs["total_count"], repos=len(per_repo), added=added, removed=removed,
         per_day=[per_day[x] for x in days],
         top=max(per_repo, key=per_repo.get) if per_repo else "",
-        range=f"{since.astimezone(TZ):%m-%d} → {now.astimezone(TZ):%m-%d}",
+        range=f"{days[0]:%m-%d} → {today:%m-%d}",
         updated=f"{now.astimezone(TZ):%m-%d %H:%M}",
         weekdays=[x.weekday() for x in days],
     )
@@ -414,6 +446,7 @@ def main():
     ASSETS.mkdir(exist_ok=True)
     now = dt.datetime.now(dt.timezone.utc)
     data, repos, pr_items, per_repo = collect(now)
+    version = latest_release(FEATURED)
     try:
         cal = calendar()
     except Exception as e:  # keep yesterday's sky rather than fail the whole run
@@ -423,7 +456,7 @@ def main():
         d = dict(data, day_labels=[s["days"][k] for k in data["weekdays"]])
         for theme, t in THEMES.items():
             (ASSETS / f"header-{lang}-{theme}.svg").write_text(typing_svg(s["header"], t), encoding="utf-8")
-            (ASSETS / f"badge-{lang}-{theme}.svg").write_text(badge_svg(t, s["badge"]), encoding="utf-8")
+            (ASSETS / f"badge-{lang}-{theme}.svg").write_text(badge_svg(t, s["badge"], version), encoding="utf-8")
             (ASSETS / f"activity-{lang}-{theme}.svg").write_text(activity_svg(t, s, d), encoding="utf-8")
             if cal:
                 (ASSETS / f"sky-{lang}-{theme}.svg").write_text(sky_svg(t, s, cal), encoding="utf-8")
