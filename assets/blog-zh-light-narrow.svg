@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="70" height="32" viewBox="0 0 70 32" font-family="'JetBrains Mono', 'SF Mono', Menlo, Consolas, 'Liberation Mono', 'PingFang SC', 'Noto Sans CJK SC', monospace">
+<rect x="0.5" y="0.5" width="69" height="31" rx="15.5" fill="#ffffff" stroke="#d0d7de"/>
+<circle cx="18" cy="16.0" r="3.5" fill="none" stroke="#737373" stroke-width="1.5"/>
+<text x="30" y="20.5" font-size="13" font-weight="600" fill="#171717">博客</text>
+
+</svg>

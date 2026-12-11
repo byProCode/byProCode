@@ -1,4 +1,4 @@
-"""Regenerate the profile's typing header, project badge, night-sky year chart, 7-day panel and activity list.
+"""Regenerate the profile's typing header, project and blog badges, night-sky year chart, 7-day panel and activity list.
 
 Stdlib only. Run daily by .github/workflows/update.yml; locally: GITHUB_TOKEN=... python scripts/update.py
 Writes English (README.md) and Chinese (README.zh-CN.md) variants, each in a dark and a light theme
@@ -19,6 +19,7 @@ from pathlib import Path
 
 USER = os.environ.get("PROFILE_USER", "byProCode")
 FEATURED = "edmoodle-bot"
+BLOG = "byprocode.github.io"
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
 READMES = {"en": ROOT / "README.md", "zh": ROOT / "README.zh-CN.md"}
@@ -36,7 +37,7 @@ TEXT = {
     "en": dict(
         header=["Procode", "CS Student @ Monash", ["I'll do it by hand", "I'll do it with a script"],
                 "...it took longer. Worth it."],
-        badge="Ed · Moodle · OnTrack → Telegram",
+        badge="Ed · Moodle · OnTrack → Telegram", blog="Blog",
         title="LAST 7 DAYS", cells=["Commits", "PRs", "Projects", "Added", "Removed"],
         days="MTWTFSS", top="Most active: {}", idle="Quiet week", updated="Updated {} UTC+8",
         commits="{} commit{} this week", touched="updated {}", pr="opened a PR · {}",
@@ -49,7 +50,7 @@ TEXT = {
     ),
     "zh": dict(
         header=["Procode", "Monash 计算机专业学生", ["这个我手动做", "这个我写个脚本"], "……花的时间更长，但值了"],
-        badge="Ed · Moodle · OnTrack → Telegram",
+        badge="Ed · Moodle · OnTrack → Telegram", blog="博客",
         title="最近 7 天", cells=["提交", "PR", "项目", "新增行", "删除行"],
         days="一二三四五六日", top="最忙：{}", idle="这周在休息", updated="更新于 {}（UTC+8）",
         commits="本周 {} 个提交{}", touched="{}有更新", pr="提了 PR · {}",
@@ -165,12 +166,15 @@ def typing_svg(script, t, size=28, w=720, h=64):
 '''
 
 
-def badge_svg(t, label, version=None, narrow=False):
-    """A pill linking to the featured project, in the spirit of a personal-site badge.
+def badge_svg(t, name, label, version=None, narrow=False, live=True):
+    """A pill link: a name, then a tagline after a divider. Used for the featured project and the blog.
     `version` is the project's latest release tag, shown after its name when there is one.
-    The narrow form drops the tagline so the pill fits a phone screen at full size."""
-    name, fs, h = FEATURED, 13, 32
-    name_w = len(name) * fs * 0.6
+    The narrow form drops the tagline so the pill fits a phone screen at full size.
+    `live` draws the filled green dot of a running service; otherwise the dot is a plain ring."""
+    fs, h = 13, 32
+    name_w = sum(char_w(c, fs) for c in name)
+    dot = (f'<circle cx="18" cy="{h / 2}" r="4" fill="{t["add"]}"/>' if live else
+           f'<circle cx="18" cy="{h / 2}" r="3.5" fill="none" stroke="{t["muted"]}" stroke-width="1.5"/>')
     ver = f'<text x="{30 + name_w + 8:.0f}" y="{h / 2 + 4}" font-size="11" fill="{t["muted"]}">{esc(version)}</text>' if version else ""
     w1 = name_w + 44 + (len(version) * 11 * 0.6 + 8 if version else 0)
     w2 = 0 if narrow else sum(char_w(c, 12) for c in label) + 28
@@ -180,7 +184,7 @@ def badge_svg(t, label, version=None, narrow=False):
         f'<text x="{w1 + 14:.0f}" y="{h / 2 + 4}" font-size="12" fill="{t["muted"]}">{esc(label)}</text>')
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w:.0f}" height="{h}" viewBox="0 0 {w:.0f} {h}" font-family="{MONO}">
 <rect x="0.5" y="0.5" width="{w - 1:.0f}" height="{h - 1}" rx="{(h - 1) / 2}" fill="{t["bg"]}" stroke="{t["border"]}"/>
-<circle cx="18" cy="{h / 2}" r="4" fill="{t["add"]}"/>
+{dot}
 <text x="30" y="{h / 2 + 4.5}" font-size="{fs}" font-weight="600" fill="{t["text"]}">{esc(name)}</text>{ver}
 {tagline}
 </svg>
@@ -515,8 +519,10 @@ def main():
             art = {
                 f"header-{lang}-{theme}": typing_svg(s["header"], t),
                 f"header-{lang}-{theme}-narrow": typing_svg(s["header"], t, size=19, w=360, h=48),
-                f"badge-{lang}-{theme}": badge_svg(t, s["badge"], version),
-                f"badge-{lang}-{theme}-narrow": badge_svg(t, s["badge"], version, narrow=True),
+                f"badge-{lang}-{theme}": badge_svg(t, FEATURED, s["badge"], version),
+                f"badge-{lang}-{theme}-narrow": badge_svg(t, FEATURED, s["badge"], version, narrow=True),
+                f"blog-{lang}-{theme}": badge_svg(t, s["blog"], BLOG, live=False),
+                f"blog-{lang}-{theme}-narrow": badge_svg(t, s["blog"], BLOG, narrow=True, live=False),
                 f"activity-{lang}-{theme}": activity_svg(t, s, d),
                 f"activity-{lang}-{theme}-narrow": activity_narrow_svg(t, s, d),
             }
