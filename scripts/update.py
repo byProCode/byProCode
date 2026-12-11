@@ -1,7 +1,8 @@
 """Regenerate the profile's typing header, project badge, night-sky year chart, 7-day panel and activity list.
 
 Stdlib only. Run daily by .github/workflows/update.yml; locally: GITHUB_TOKEN=... python scripts/update.py
-Writes English (README.md) and Chinese (README.zh-CN.md) variants, each in a dark and a light theme.
+Writes English (README.md) and Chinese (README.zh-CN.md) variants, each in a dark and a light theme
+and in two widths: 720 for desktop and 360 for phones.
 """
 import datetime as dt
 import hashlib
@@ -164,21 +165,55 @@ def typing_svg(script, t, size=28, w=720, h=64):
 '''
 
 
-def badge_svg(t, label, version=None):
+def badge_svg(t, label, version=None, narrow=False):
     """A pill linking to the featured project, in the spirit of a personal-site badge.
-    `version` is the project's latest release tag, shown after its name when there is one."""
+    `version` is the project's latest release tag, shown after its name when there is one.
+    The narrow form drops the tagline so the pill fits a phone screen at full size."""
     name, fs, h = FEATURED, 13, 32
     name_w = len(name) * fs * 0.6
     ver = f'<text x="{30 + name_w + 8:.0f}" y="{h / 2 + 4}" font-size="11" fill="{t["muted"]}">{esc(version)}</text>' if version else ""
     w1 = name_w + 44 + (len(version) * 11 * 0.6 + 8 if version else 0)
-    w2 = sum(char_w(c, 12) for c in label) + 28
+    w2 = 0 if narrow else sum(char_w(c, 12) for c in label) + 28
     w = w1 + w2
+    tagline = "" if narrow else (
+        f'<path d="M{w1:.0f} 7V{h - 7}" stroke="{t["border"]}"/>'
+        f'<text x="{w1 + 14:.0f}" y="{h / 2 + 4}" font-size="12" fill="{t["muted"]}">{esc(label)}</text>')
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w:.0f}" height="{h}" viewBox="0 0 {w:.0f} {h}" font-family="{MONO}">
 <rect x="0.5" y="0.5" width="{w - 1:.0f}" height="{h - 1}" rx="{(h - 1) / 2}" fill="{t["bg"]}" stroke="{t["border"]}"/>
-<path d="M{w1:.0f} 7V{h - 7}" stroke="{t["border"]}"/>
 <circle cx="18" cy="{h / 2}" r="4" fill="{t["add"]}"/>
 <text x="30" y="{h / 2 + 4.5}" font-size="{fs}" font-weight="600" fill="{t["text"]}">{esc(name)}</text>{ver}
-<text x="{w1 + 14:.0f}" y="{h / 2 + 4}" font-size="12" fill="{t["muted"]}">{esc(label)}</text>
+{tagline}
+</svg>
+'''
+
+
+def activity_narrow_svg(t, s, d):
+    """The seven-day panel for phones: three counters, then lines changed beside the daily bars."""
+    w, h, cw = 360, 212, 108
+    cells = [(d["commits"], t["text"]), (d["prs"], t["text"]), (d["repos"], t["text"]),
+             (f"+{d['added']:,}", t["add"]), (f"−{d['removed']:,}", t["rem"])]
+    nums = ""
+    for i, (v, color) in enumerate(cells):
+        x, y = 18 + cw * (i % 3) + cw / 2, 76 if i < 3 else 134
+        nums += (f'<text x="{x:.0f}" y="{y}" font-size="22" font-weight="700" fill="{color}" text-anchor="middle">{esc(v)}</text>'
+                 f'<text x="{x:.0f}" y="{y + 18}" font-size="11" fill="{t["muted"]}" text-anchor="middle">{esc(s["cells"][i])}</text>')
+    peak = max(d["per_day"]) or 1
+    bars = []
+    for i, (n, label) in enumerate(zip(d["per_day"], d["day_labels"])):
+        x = 243 + i * 14
+        bh = max(2, round(34 * n / peak)) if n else 2
+        bars.append(f'<rect x="{x}" y="{138 - bh}" width="9" height="{bh}" rx="1.5" fill="{t["text"] if n else t["weak"]}"/>'
+                    f'<text x="{x + 4.5}" y="152" font-size="9" fill="{t["muted"]}" text-anchor="middle">{esc(label)}</text>')
+    top = s["top"].format(d["top"]) if d["top"] else s["idle"]
+    spacing = ' letter-spacing="1.5"' if s["title"].isascii() else ""
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" font-family="{MONO}">
+<rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="12" fill="{t["bg"]}" stroke="{t["border"]}"/>
+<text x="18" y="30" font-size="12" font-weight="600"{spacing} fill="{t["muted"]}">{esc(s["title"])}</text>
+<text x="{w - 18}" y="30" font-size="12" fill="{t["muted"]}" text-anchor="end">{esc(d["range"])}</text>
+{nums}
+{"".join(bars)}
+<text x="18" y="180" font-size="11" fill="{t["muted"]}">{esc(top)}</text>
+<text x="18" y="197" font-size="11" fill="{t["muted"]}">{esc(s["updated"].format(d["updated"]))}</text>
 </svg>
 '''
 
@@ -243,16 +278,17 @@ def rnd(key, salt):
     return int(hashlib.md5(f"{salt}:{key}".encode()).hexdigest()[:8], 16) / 0x100000000
 
 
-def sky_svg(t, s, cal):
+def sky_svg(t, s, cal, narrow=False):
     """A year as a night sky: every day is a star, days with contributions light up,
-    and the brightest nights of each streak are joined into a constellation."""
-    w, h = 720, 300
+    and the brightest nights of each streak are joined into a constellation.
+    The narrow form is the same sky on a phone-sized canvas, with the captions stacked."""
+    w, h, pad, x_lo, x_span, jitter = (360, 316, 18, 36, 288, 30) if narrow else (720, 300, 24, 62, 596, 44)
     top, bottom = 58, 230
     weeks = max(cal["weeks"] - 1, 1)
     peak = max((c for _, _, c in cal["days"]), default=0) or 1
 
     def place(week, day):
-        x = 62 + week / weeks * 596 + (rnd(day, "x") - 0.5) * 44
+        x = x_lo + week / weeks * x_span + (rnd(day, "x") - 0.5) * jitter
         band = 144 + 30 * math.sin(2 * math.pi * week / weeks * 1.2 + 0.5)  # a slow Milky Way curve
         spread = (rnd(day, "a") + rnd(day, "b") + rnd(day, "c")) / 3 - 0.5
         return x, min(bottom, max(top, band + spread * 170))
@@ -306,13 +342,13 @@ def sky_svg(t, s, cal):
         b = max(lit, key=lambda p: (p["count"], p["day"]))
         txt = s["brightest"].format(m=b["day"].month, d=b["day"].day, mon=f"{b['day']:%b}", n=b["count"])
         tw, reach = sum(char_w(c, 10) for c in txt), b["r"] * 4.2 + 6
-        x0 = min(max(b["x"] - tw / 2, 28), w - 28 - tw)
+        x0 = min(max(b["x"] - tw / 2, pad + 4), w - pad - 4 - tw)
         spots = [(x0, b["y"] + reach + 9), (x0, b["y"] - reach - 2),  # below, above, left, right of the star
                  (b["x"] - reach - tw, b["y"] + 3.5), (b["x"] + reach, b["y"] + 3.5)]
 
         def clear(spot):  # inside the sky and not on top of another lit star
             lx, ly = spot
-            if lx < 24 or lx + tw > w - 24 or ly - 10 < top - 8 or ly > bottom + 12:
+            if lx < pad or lx + tw > w - pad or ly - 10 < top - 8 or ly > bottom + 12:
                 return False
             return not any(lx - p["r"] * 2 < p["x"] < lx + tw + p["r"] * 2 and ly - 11 - p["r"] * 2 < p["y"] < ly + 3 + p["r"] * 2
                            for p in lit if p is not b)
@@ -324,7 +360,7 @@ def sky_svg(t, s, cal):
     months, last_x, seen = [], -99, None
     for week, day, _ in cal["days"]:
         if day.month != seen and (seen is None or day.day <= 7):
-            x = 62 + week / weeks * 596
+            x = x_lo + week / weeks * x_span
             if seen is not None and x - last_x >= 30:
                 months.append(f'<text x="{x:.0f}" y="254" font-size="9" fill="{t["muted"]}" text-anchor="middle" '
                               f'opacity=".8">{esc(s["months"][day.month - 1])}</text>')
@@ -334,27 +370,35 @@ def sky_svg(t, s, cal):
     first, last = cal["days"][0][1], cal["days"][-1][1]
     stats = s["sky_stats"].format(total=cal["total"], lit=len(lit), streak=best_streak)
     spacing = ' letter-spacing="1.5"' if s["sky_title"].isascii() else ""
+    if narrow:
+        span = f"{first:%Y-%m} → {last:%Y-%m}"
+        captions = (f'<text x="{pad}" y="280" font-size="10.5" fill="{t["muted"]}">{esc(s["sky_legend"])}</text>'
+                    f'<text x="{pad}" y="297" font-size="10.5" fill="{t["muted"]}">{esc(stats)}</text>')
+    else:
+        span = f"{first:%Y-%m-%d} → {last:%Y-%m-%d}"
+        captions = (f'<text x="{pad}" y="282" font-size="11" fill="{t["muted"]}">{esc(s["sky_legend"])}</text>'
+                    f'<text x="{w - pad}" y="282" font-size="11" fill="{t["muted"]}" text-anchor="end">{esc(stats)}</text>')
+    m0, m1 = (w * 0.29, 66), (w * 0.56, 66 + w * 0.103)  # the shooting star's path
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" font-family="{MONO}">
 <defs><linearGradient id="tail" gradientUnits="userSpaceOnUse" x1="-54" y1="-21" x2="0" y2="0"><stop offset="0" stop-color="{t["text"]}" stop-opacity="0"/><stop offset="1" stop-color="{t["text"]}"/></linearGradient></defs>
 <style>
 @keyframes tw{{0%,100%{{opacity:1}}50%{{opacity:.45}}}}
 @keyframes draw{{to{{stroke-dashoffset:0}}}}
-@keyframes shoot{{0%{{transform:translate(210px,66px);opacity:0}}1.5%{{opacity:.9}}6%{{transform:translate(400px,140px);opacity:0}}100%{{transform:translate(400px,140px);opacity:0}}}}
+@keyframes shoot{{0%{{transform:translate({m0[0]:.0f}px,{m0[1]:.0f}px);opacity:0}}1.5%{{opacity:.9}}6%{{transform:translate({m1[0]:.0f}px,{m1[1]:.0f}px);opacity:0}}100%{{transform:translate({m1[0]:.0f}px,{m1[1]:.0f}px);opacity:0}}}}
 .s{{animation:tw 3s ease-in-out infinite}}
 .c{{fill:none;stroke:{t["muted"]};stroke-width:.8;stroke-linecap:round;opacity:.6;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.4s ease-out forwards}}
 .m{{animation:shoot 13s linear 2.5s infinite;opacity:0}}
 </style>
 <rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="12" fill="{t["bg"]}" stroke="{t["border"]}"/>
-<text x="24" y="34" font-size="12" font-weight="600"{spacing} fill="{t["muted"]}">{esc(s["sky_title"])}</text>
-<text x="{w - 24}" y="34" font-size="12" fill="{t["muted"]}" text-anchor="end">{first:%Y-%m-%d} → {last:%Y-%m-%d}</text>
+<text x="{pad}" y="34" font-size="12" font-weight="600"{spacing} fill="{t["muted"]}">{esc(s["sky_title"])}</text>
+<text x="{w - pad}" y="34" font-size="12" fill="{t["muted"]}" text-anchor="end">{span}</text>
 <g fill="{t["muted"]}">{"".join(dust)}</g>
 {"".join(lines)}
 <g fill="{t["text"]}">{"".join(stars)}</g>
 <g class="m"><path d="M-54 -21L0 0" stroke="url(#tail)" stroke-width="1.4" stroke-linecap="round"/></g>
 {label}
 {"".join(months)}
-<text x="24" y="282" font-size="11" fill="{t["muted"]}">{esc(s["sky_legend"])}</text>
-<text x="{w - 24}" y="282" font-size="11" fill="{t["muted"]}" text-anchor="end">{esc(stats)}</text>
+{captions}
 </svg>
 '''
 
@@ -395,13 +439,16 @@ def collect(now):
     per_day = dict.fromkeys(days, 0)
     repos = [r for r in get(f"users/{USER}/repos?sort=pushed&per_page=30&type=owner")
              if not r["fork"] and r["name"].lower() != USER.lower()]
-    commits, added, removed, per_repo = 0, 0, 0, {}
+    commits, added, removed, per_repo, latest = 0, 0, 0, {}, {}
     for r in repos:
         if when(r["pushed_at"]) < since:
             continue
         for c in get(f"repos/{r['full_name']}/commits?author={USER}&since={iso}&per_page=100"):
             commits += 1
             per_repo[r["name"]] = per_repo.get(r["name"], 0) + 1
+            if len(latest.setdefault(r["name"], [])) < 3:  # the API lists newest first
+                latest[r["name"]].append(dict(sha=c["sha"][:7], url=c["html_url"], date=when(c["commit"]["author"]["date"]),
+                                              subject=c["commit"]["message"].split("\n")[0]))
             day = when(c["commit"]["author"]["date"]).astimezone(TZ).date()
             if day in per_day:
                 per_day[day] += 1
@@ -417,10 +464,17 @@ def collect(now):
         updated=f"{now.astimezone(TZ):%m-%d %H:%M}",
         weekdays=[x.weekday() for x in days],
     )
-    return data, repos[:5], prs["items"], per_repo
+    return data, repos[:5], prs["items"], per_repo, latest
 
 
-def feed_md(lang, repos, pr_items, per_repo, now):
+def md_text(text, limit=72):
+    """Commit subjects and PR titles as plain Markdown text: cut long ones, and escape anything
+    that would turn into formatting, HTML, a mention or an issue link."""
+    text = text if len(text) <= limit else text[:limit - 1].rstrip() + "…"
+    return re.sub(r"([\\`*_{}\[\]<>()#+!|~@&])", r"\\\1", text)
+
+
+def feed_md(lang, repos, pr_items, per_repo, latest, now):
     s = TEXT[lang]
     feed = []
     for r in repos:
@@ -429,23 +483,25 @@ def feed_md(lang, repos, pr_items, per_repo, now):
             note = s["commits"].format(n, "" if n == 1 else "s") if n else s["touched"].format(ago(s, when(r["pushed_at"]), now))
         else:
             note = s["commits"].format(n, "") if n else s["touched"].format(ago(s, when(r["pushed_at"]), now))
-        feed.append((when(r["pushed_at"]), f"[{r['name']}]({r['html_url']})", describe(r["description"], lang), note))
+        sub = "".join(f"\n  - [`{c['sha']}`]({c['url']}) {md_text(c['subject'])} <sub>{ago(s, c['date'], now)}</sub>"
+                      for c in latest.get(r["name"], []))
+        feed.append((when(r["pushed_at"]), f"[{r['name']}]({r['html_url']})", describe(r["description"], lang), note, sub))
     for item in pr_items:
         repo = item["repository_url"].split("repos/")[-1]
         if repo.split("/")[0].lower() == USER.lower():
             continue
         made = when(item["created_at"])
-        feed.append((made, f"[{repo}]({item['html_url']})", item["title"], s["pr"].format(ago(s, made, now))))
+        feed.append((made, f"[{repo}]({item['html_url']})", md_text(item["title"]), s["pr"].format(ago(s, made, now)), ""))
     feed.sort(key=lambda f: f[0], reverse=True)
-    lines = [f"- **{name}**" + (f" — {desc}" if desc else "") + f" <sub>{note}</sub>"
-             for _, name, desc, note in feed[:6]]
+    lines = [f"- **{name}**" + (f" — {desc}" if desc else "") + f" <sub>{note}</sub>" + sub
+             for _, name, desc, note, sub in feed[:6]]
     return "\n".join(lines) or s["quiet"]
 
 
 def main():
     ASSETS.mkdir(exist_ok=True)
     now = dt.datetime.now(dt.timezone.utc)
-    data, repos, pr_items, per_repo = collect(now)
+    data, repos, pr_items, per_repo, latest = collect(now)
     version = latest_release(FEATURED)
     try:
         cal = calendar()
@@ -455,13 +511,22 @@ def main():
     for lang, s in TEXT.items():
         d = dict(data, day_labels=[s["days"][k] for k in data["weekdays"]])
         for theme, t in THEMES.items():
-            (ASSETS / f"header-{lang}-{theme}.svg").write_text(typing_svg(s["header"], t), encoding="utf-8")
-            (ASSETS / f"badge-{lang}-{theme}.svg").write_text(badge_svg(t, s["badge"], version), encoding="utf-8")
-            (ASSETS / f"activity-{lang}-{theme}.svg").write_text(activity_svg(t, s, d), encoding="utf-8")
+            # Each picture comes in two widths; the README picks the narrow one on phone-sized screens.
+            art = {
+                f"header-{lang}-{theme}": typing_svg(s["header"], t),
+                f"header-{lang}-{theme}-narrow": typing_svg(s["header"], t, size=19, w=360, h=48),
+                f"badge-{lang}-{theme}": badge_svg(t, s["badge"], version),
+                f"badge-{lang}-{theme}-narrow": badge_svg(t, s["badge"], version, narrow=True),
+                f"activity-{lang}-{theme}": activity_svg(t, s, d),
+                f"activity-{lang}-{theme}-narrow": activity_narrow_svg(t, s, d),
+            }
             if cal:
-                (ASSETS / f"sky-{lang}-{theme}.svg").write_text(sky_svg(t, s, cal), encoding="utf-8")
+                art[f"sky-{lang}-{theme}"] = sky_svg(t, s, cal)
+                art[f"sky-{lang}-{theme}-narrow"] = sky_svg(t, s, cal, narrow=True)
+            for name, svg in art.items():
+                (ASSETS / f"{name}.svg").write_text(svg, encoding="utf-8")
         readme = READMES[lang]
-        feed = feed_md(lang, repos, pr_items, per_repo, now)
+        feed = feed_md(lang, repos, pr_items, per_repo, latest, now)
         text = readme.read_text(encoding="utf-8")
         text = re.sub(r"(<!-- RECENT_ACTIVITY:START -->).*?(<!-- RECENT_ACTIVITY:END -->)",
                       lambda m: f"{m[1]}\n{feed}\n{m[2]}", text, flags=re.S)
