@@ -39,7 +39,7 @@
 ### 最近动态
 
 <!-- RECENT_ACTIVITY:START -->
-- **[edmoodle-bot](https://github.com/byProCode/edmoodle-bot)** — 自托管的 Monash 学习助手 Telegram 机器人 <sub>本周 2 个提交</sub>
+- **[edmoodle-bot](https://github.com/byProCode/edmoodle-bot)** — 自托管的 Monash 学习助手 Telegram 机器人 <sub>本周 4 个提交</sub>
 <!-- RECENT_ACTIVITY:END -->
 
 <sub>这一页的图都是仓库里一个只用标准库的 Python 脚本画的，GitHub Action 每天早上 8 点（UTC+8）重新生成，只统计公开仓库。</sub>
