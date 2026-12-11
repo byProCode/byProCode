@@ -47,6 +47,8 @@
 ### 最近动态
 
 <!-- RECENT_ACTIVITY:START -->
+- **[byProCode.github.io](https://github.com/byProCode/byProCode.github.io)** — Personal blog <sub>本周 1 个提交</sub>
+  - [`8db74a1`](https://github.com/byProCode/byProCode.github.io/commit/8db74a1c3fdeb9c80548bcc3582ec5d5f4cf5d2a) Initial blog: Astro site with posts, archive, tags, RSS and Pages deploy <sub>今天</sub>
 - **[edmoodle-bot](https://github.com/byProCode/edmoodle-bot)** — 自托管的 Monash 学习助手 Telegram 机器人 <sub>本周 4 个提交</sub>
   - [`0b71583`](https://github.com/byProCode/edmoodle-bot/commit/0b715834965d156c1d134fe5bc112e671c338fe1) Correct attendance codes misread from images <sub>昨天</sub>
   - [`efee1bb`](https://github.com/byProCode/edmoodle-bot/commit/efee1bb422058b5263a6db0c3b66d57802c6c677) Harden the server-side sign-in <sub>2 天前</sub>
