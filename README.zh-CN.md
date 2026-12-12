@@ -52,9 +52,10 @@
 ### 最近动态
 
 <!-- RECENT_ACTIVITY:START -->
-- **[byProCode.github.io](https://github.com/byProCode/byProCode.github.io)** — Personal blog <sub>本周 2 个提交</sub>
-  - [`557a679`](https://github.com/byProCode/byProCode.github.io/commit/557a679f1ce87c8be519c74a35d0f492e6c2fc4f) Rename site to Procode <sub>今天</sub>
-  - [`8db74a1`](https://github.com/byProCode/byProCode.github.io/commit/8db74a1c3fdeb9c80548bcc3582ec5d5f4cf5d2a) Initial blog: Astro site with posts, archive, tags, RSS and Pages deploy <sub>今天</sub>
+- **[byProCode.github.io](https://github.com/byProCode/byProCode.github.io)** — Personal blog <sub>本周 7 个提交</sub>
+  - [`e5d6c3c`](https://github.com/byProCode/byProCode.github.io/commit/e5d6c3c421a94d18e3a1f42fbdcebb5ae6bb5c91) Rebuild home as a painted tree with six scenes, in Chinese and English <sub>今天</sub>
+  - [`cbafaff`](https://github.com/byProCode/byProCode.github.io/commit/cbafaff484c0468d95f0423b90367e7ad585b100) Home as a painted night street where each shop is a section of the blog <sub>今天</sub>
+  - [`abae60f`](https://github.com/byProCode/byProCode.github.io/commit/abae60faede7c8bc835d2d7618dc2d71fa4dc50b) Home as a generative ink landscape: twelve ridges, one per month <sub>今天</sub>
 - **[edmoodle-bot](https://github.com/byProCode/edmoodle-bot)** — 自托管的 Monash 学习助手 Telegram 机器人 <sub>本周 4 个提交</sub>
   - [`0b71583`](https://github.com/byProCode/edmoodle-bot/commit/0b715834965d156c1d134fe5bc112e671c338fe1) Correct attendance codes misread from images <sub>昨天</sub>
   - [`efee1bb`](https://github.com/byProCode/edmoodle-bot/commit/efee1bb422058b5263a6db0c3b66d57802c6c677) Harden the server-side sign-in <sub>2 天前</sub>
