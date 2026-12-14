@@ -53,13 +53,13 @@
 
 <!-- RECENT_ACTIVITY:START -->
 - **[byProCode.github.io](https://github.com/byProCode/byProCode.github.io)** — Personal blog <sub>7 commits this week</sub>
-  - [`e5d6c3c`](https://github.com/byProCode/byProCode.github.io/commit/e5d6c3c421a94d18e3a1f42fbdcebb5ae6bb5c91) Rebuild home as a painted tree with six scenes, in Chinese and English <sub>yesterday</sub>
-  - [`cbafaff`](https://github.com/byProCode/byProCode.github.io/commit/cbafaff484c0468d95f0423b90367e7ad585b100) Home as a painted night street where each shop is a section of the blog <sub>yesterday</sub>
-  - [`abae60f`](https://github.com/byProCode/byProCode.github.io/commit/abae60faede7c8bc835d2d7618dc2d71fa4dc50b) Home as a generative ink landscape: twelve ridges, one per month <sub>yesterday</sub>
-- **[edmoodle-bot](https://github.com/byProCode/edmoodle-bot)** — Self-hosted Telegram bot for Monash students <sub>4 commits this week</sub>
-  - [`0b71583`](https://github.com/byProCode/edmoodle-bot/commit/0b715834965d156c1d134fe5bc112e671c338fe1) Correct attendance codes misread from images <sub>2 days ago</sub>
-  - [`efee1bb`](https://github.com/byProCode/edmoodle-bot/commit/efee1bb422058b5263a6db0c3b66d57802c6c677) Harden the server-side sign-in <sub>3 days ago</sub>
-  - [`35986dd`](https://github.com/byProCode/edmoodle-bot/commit/35986dd344518d53a085828e519f7397aa3b5289) Release v1.1.0 <sub>3 days ago</sub>
+  - [`e5d6c3c`](https://github.com/byProCode/byProCode.github.io/commit/e5d6c3c421a94d18e3a1f42fbdcebb5ae6bb5c91) Rebuild home as a painted tree with six scenes, in Chinese and English <sub>2 days ago</sub>
+  - [`cbafaff`](https://github.com/byProCode/byProCode.github.io/commit/cbafaff484c0468d95f0423b90367e7ad585b100) Home as a painted night street where each shop is a section of the blog <sub>2 days ago</sub>
+  - [`abae60f`](https://github.com/byProCode/byProCode.github.io/commit/abae60faede7c8bc835d2d7618dc2d71fa4dc50b) Home as a generative ink landscape: twelve ridges, one per month <sub>2 days ago</sub>
+- **[edmoodle-bot](https://github.com/byProCode/edmoodle-bot)** — Self-hosted Telegram bot for Monash students <sub>7 commits this week</sub>
+  - [`e016d71`](https://github.com/byProCode/edmoodle-bot/commit/e016d71c98eefda6e2f838e612a0862f9bf90cfd) Retry short outages and report only lasting ones <sub>today</sub>
+  - [`077e2ce`](https://github.com/byProCode/edmoodle-bot/commit/077e2ce1d22d6309922dfa1b0d2c263353fdb752) Release v1.1.2 <sub>today</sub>
+  - [`3a5e36e`](https://github.com/byProCode/edmoodle-bot/commit/3a5e36e46702352f3d595d0e4098f9c53fbc4878) Stop showing open tasks as finished when the Moodle list is cut off <sub>today</sub>
 <!-- RECENT_ACTIVITY:END -->
 
 <sub>Everything on this page is drawn by one stdlib-only Python script in this repo, rerun every morning (UTC+8) by a GitHub Action. Public repos only.</sub>
