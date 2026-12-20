@@ -52,11 +52,11 @@
 ### 最近动态
 
 <!-- RECENT_ACTIVITY:START -->
-- **[byProCode.github.io](https://github.com/byProCode/byProCode.github.io)** — Personal blog <sub>5 天前有更新</sub>
-- **[edmoodle-bot](https://github.com/byProCode/edmoodle-bot)** — 自托管的 Monash 学习助手 Telegram 机器人 <sub>本周 3 个提交</sub>
-  - [`e016d71`](https://github.com/byProCode/edmoodle-bot/commit/e016d71c98eefda6e2f838e612a0862f9bf90cfd) Retry short outages and report only lasting ones <sub>5 天前</sub>
-  - [`077e2ce`](https://github.com/byProCode/edmoodle-bot/commit/077e2ce1d22d6309922dfa1b0d2c263353fdb752) Release v1.1.2 <sub>5 天前</sub>
-  - [`3a5e36e`](https://github.com/byProCode/edmoodle-bot/commit/3a5e36e46702352f3d595d0e4098f9c53fbc4878) Stop showing open tasks as finished when the Moodle list is cut off <sub>5 天前</sub>
+- **[edmoodle-bot](https://github.com/byProCode/edmoodle-bot)** — 自托管的 Monash 学习助手 Telegram 机器人 <sub>本周 5 个提交</sub>
+  - [`90c3365`](https://github.com/byProCode/edmoodle-bot/commit/90c3365dd0f1058cc84018ad21c37c2248b68f5b) Merge pull request \#1 from byProCode/merge-private <sub>昨天</sub>
+  - [`40541d2`](https://github.com/byProCode/edmoodle-bot/commit/40541d23df4935912b26b7e600d2611e3adc891b) Load personal extensions from outside the repository; read grades and i… <sub>昨天</sub>
+  - [`e016d71`](https://github.com/byProCode/edmoodle-bot/commit/e016d71c98eefda6e2f838e612a0862f9bf90cfd) Retry short outages and report only lasting ones <sub>6 天前</sub>
+- **[byProCode.github.io](https://github.com/byProCode/byProCode.github.io)** — Personal blog <sub>6 天前有更新</sub>
 <!-- RECENT_ACTIVITY:END -->
 
 <sub>这一页的图都是仓库里一个只用标准库的 Python 脚本画的，GitHub Action 每天早上 8 点（UTC+8）重新生成，只统计公开仓库。</sub>
