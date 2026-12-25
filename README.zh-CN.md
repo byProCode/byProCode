@@ -53,9 +53,9 @@
 
 <!-- RECENT_ACTIVITY:START -->
 - **[edmoodle-bot](https://github.com/byProCode/edmoodle-bot)** — 自托管的 Monash 学习助手 Telegram 机器人 <sub>本周 2 个提交</sub>
-  - [`90c3365`](https://github.com/byProCode/edmoodle-bot/commit/90c3365dd0f1058cc84018ad21c37c2248b68f5b) Merge pull request \#1 from byProCode/merge-private <sub>5 天前</sub>
-  - [`40541d2`](https://github.com/byProCode/edmoodle-bot/commit/40541d23df4935912b26b7e600d2611e3adc891b) Load personal extensions from outside the repository; read grades and i… <sub>5 天前</sub>
-- **[byProCode.github.io](https://github.com/byProCode/byProCode.github.io)** — Personal blog <sub>10 天前有更新</sub>
+  - [`90c3365`](https://github.com/byProCode/edmoodle-bot/commit/90c3365dd0f1058cc84018ad21c37c2248b68f5b) Merge pull request \#1 from byProCode/merge-private <sub>6 天前</sub>
+  - [`40541d2`](https://github.com/byProCode/edmoodle-bot/commit/40541d23df4935912b26b7e600d2611e3adc891b) Load personal extensions from outside the repository; read grades and i… <sub>6 天前</sub>
+- **[byProCode.github.io](https://github.com/byProCode/byProCode.github.io)** — Personal blog <sub>11 天前有更新</sub>
 <!-- RECENT_ACTIVITY:END -->
 
 <sub>这一页的图都是仓库里一个只用标准库的 Python 脚本画的，GitHub Action 每天早上 8 点（UTC+8）重新生成，只统计公开仓库。</sub>
