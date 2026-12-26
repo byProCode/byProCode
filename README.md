@@ -52,10 +52,8 @@
 ### Recent activity
 
 <!-- RECENT_ACTIVITY:START -->
-- **[edmoodle-bot](https://github.com/byProCode/edmoodle-bot)** — Self-hosted Telegram bot for Monash students <sub>2 commits this week</sub>
-  - [`90c3365`](https://github.com/byProCode/edmoodle-bot/commit/90c3365dd0f1058cc84018ad21c37c2248b68f5b) Merge pull request \#1 from byProCode/merge-private <sub>6 days ago</sub>
-  - [`40541d2`](https://github.com/byProCode/edmoodle-bot/commit/40541d23df4935912b26b7e600d2611e3adc891b) Load personal extensions from outside the repository; read grades and i… <sub>6 days ago</sub>
-- **[byProCode.github.io](https://github.com/byProCode/byProCode.github.io)** — Personal blog <sub>updated 11 days ago</sub>
+- **[edmoodle-bot](https://github.com/byProCode/edmoodle-bot)** — Self-hosted Telegram bot for Monash students <sub>updated 7 days ago</sub>
+- **[byProCode.github.io](https://github.com/byProCode/byProCode.github.io)** — Personal blog <sub>updated 12 days ago</sub>
 <!-- RECENT_ACTIVITY:END -->
 
 <sub>Everything on this page is drawn by one stdlib-only Python script in this repo, rerun every morning (UTC+8) by a GitHub Action. Public repos only.</sub>
