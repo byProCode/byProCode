@@ -52,8 +52,8 @@
 ### Recent activity
 
 <!-- RECENT_ACTIVITY:START -->
-- **[edmoodle-bot](https://github.com/byProCode/edmoodle-bot)** — Self-hosted Telegram bot for Monash students <sub>updated 12 days ago</sub>
-- **[byProCode.github.io](https://github.com/byProCode/byProCode.github.io)** — Personal blog <sub>updated 17 days ago</sub>
+- **[edmoodle-bot](https://github.com/byProCode/edmoodle-bot)** — Self-hosted Telegram bot for Monash students <sub>updated 13 days ago</sub>
+- **[byProCode.github.io](https://github.com/byProCode/byProCode.github.io)** — Personal blog <sub>updated 18 days ago</sub>
 <!-- RECENT_ACTIVITY:END -->
 
 <sub>Everything on this page is drawn by one stdlib-only Python script in this repo, rerun every morning (UTC+8) by a GitHub Action. Public repos only.</sub>

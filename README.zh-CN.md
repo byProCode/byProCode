@@ -52,8 +52,8 @@
 ### 最近动态
 
 <!-- RECENT_ACTIVITY:START -->
-- **[edmoodle-bot](https://github.com/byProCode/edmoodle-bot)** — 自托管的 Monash 学习助手 Telegram 机器人 <sub>12 天前有更新</sub>
-- **[byProCode.github.io](https://github.com/byProCode/byProCode.github.io)** — Personal blog <sub>17 天前有更新</sub>
+- **[edmoodle-bot](https://github.com/byProCode/edmoodle-bot)** — 自托管的 Monash 学习助手 Telegram 机器人 <sub>13 天前有更新</sub>
+- **[byProCode.github.io](https://github.com/byProCode/byProCode.github.io)** — Personal blog <sub>18 天前有更新</sub>
 <!-- RECENT_ACTIVITY:END -->
 
 <sub>这一页的图都是仓库里一个只用标准库的 Python 脚本画的，GitHub Action 每天早上 8 点（UTC+8）重新生成，只统计公开仓库。</sub>
